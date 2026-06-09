@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% load static role_tags %}
+{% block title %}{% if is_recruiter %}My Jobs{% else %}Browse Jobs{% endif %} - Smart ATS{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="page-header d-flex justify-content-between align-items-center">
+        <div>
+            <h1>{% if is_recruiter %}My Job Postings{% else %}Browse Jobs{% endif %}</h1>
+            <p>{% if is_recruiter %}Manage your job listings{% else %}Find your next opportunity{% endif %}</p>
+        </div>
+        {% if is_recruiter %}
+        <a href="{% url 'jobs:create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Post New Job
+        </a>
+        {% endif %}
+    </div>
+
+    {% if is_recruiter %}
+        {% if my_jobs %}
+            {% for job in my_jobs %}
+            <div class="job-card mb-3">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <a href="{% url 'jobs:detail' job.pk %}" class="text-decoration-none">
+                            <h5 class="job-title">{{ job.title }}</h5>
+                        </a>
+                        <div class="job-meta">
+                            <span><i class="bi bi-building"></i> {{ job.company|default:"No Company" }}</span>
+                            <span><i class="bi bi-geo-alt"></i> {{ job.location|default:"Remote" }}</span>
+                            <span><i class="bi bi-currency-dollar"></i> {{ job.salary|default:"Negotiable" }}</span>
+                            <span><i class="bi bi-people"></i> {{ job.applicant_count }} applicants</span>
+                            <span><i class="bi bi-graph-up"></i> Avg score: {{ job.average_score }}</span>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'jobs:edit' job.pk %}" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <a href="{% url 'jobs:delete' job.pk %}" class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-trash"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    {% if job.is_active %}
+                    <span class="badge bg-success">Active</span>
+                    {% else %}
+                    <span class="badge bg-secondary">Inactive</span>
+                    {% endif %}
+                    <span class="text-secondary small ms-2">Posted {{ job.created_at|timesince }} ago</span>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-briefcase" style="font-size: 3rem; color: var(--gray-300);"></i>
+            <h5 class="mt-3">No job postings yet</h5>
+            <p class="text-secondary">Create your first job posting to start receiving applications.</p>
+            <a href="{% url 'jobs:create' %}" class="btn btn-primary">Post a Job</a>
+        </div>
+        {% endif %}
+    {% else %}
+        <form method="get" class="row g-2 mb-4">
+            <div class="col-md-6">
+                <div class="search-bar">
+                    <i class="bi bi-search ms-2 text-secondary"></i>
+                    <input type="text" name="q" placeholder="Search jobs..." value="{{ request.GET.q }}" class="form-control border-0">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <input type="text" name="location" class="form-control" placeholder="Location" value="{{ request.GET.location }}">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Search</button>
+            </div>
+        </form>
+
+        {% if jobs %}
+            {% for job in jobs %}
+            <div class="job-card mb-3">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <a href="{% url 'jobs:detail' job.pk %}" class="text-decoration-none">
+                            <h5 class="job-title">{{ job.title }}</h5>
+                        </a>
+                        <div class="job-meta">
+                            <span><i class="bi bi-building"></i> {{ job.company|default:"Company" }}</span>
+                            <span><i class="bi bi-geo-alt"></i> {{ job.location|default:"Remote" }}</span>
+                            <span><i class="bi bi-currency-dollar"></i> {{ job.salary|default:"Negotiable" }}</span>
+                        </div>
+                    </div>
+                    <div>
+                        <a href="{% url 'jobs:detail' job.pk %}" class="btn btn-primary btn-sm">
+                            View Details
+                        </a>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <span class="text-secondary small">Posted {{ job.created_at|timesince }} ago</span>
+                    {% if job.required_skills_list %}
+                        {% for skill in job.required_skills_list|slice:":5" %}
+                        <span class="skill-tag">{{ skill }}</span>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-search" style="font-size: 3rem; color: var(--gray-300);"></i>
+            <h5 class="mt-3">No jobs found</h5>
+            <p class="text-secondary">Try adjusting your search criteria.</p>
+        </div>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

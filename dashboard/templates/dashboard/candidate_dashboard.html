@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}My Dashboard - Smart ATS{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="page-header">
+        <h1><i class="bi bi-grid-1x2"></i> Candidate Dashboard</h1>
+        <p>Welcome back, {{ user.username }}! Track your applications.</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #eef2ff; color: #4f46e5;">
+                    <i class="bi bi-send"></i>
+                </div>
+                <div class="stat-value">{{ total_applications }}</div>
+                <div class="stat-label">Applications</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #d1fae5; color: #059669;">
+                    <i class="bi bi-star"></i>
+                </div>
+                <div class="stat-value">{{ avg_score }}</div>
+                <div class="stat-label">Avg AI Score</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #fef3c7; color: #d97706;">
+                    <i class="bi bi-calendar"></i>
+                </div>
+                <div class="stat-value">{{ interviews|length }}</div>
+                <div class="stat-label">Interviews</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <!-- Recent Applications -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-send"></i> My Applications</span>
+                    <a href="{% url 'applications:my_applications' %}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Job</th>
+                                    <th>Company</th>
+                                    <th>Score</th>
+                                    <th>Status</th>
+                                    <th>Applied</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for app in applications|slice:":5" %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'applications:detail' app.pk %}" class="text-decoration-none fw-medium">
+                                            {{ app.job.title }}
+                                        </a>
+                                    </td>
+                                    <td>{{ app.job.company|default:"-" }}</td>
+                                    <td>
+                                        {% if app.ai_score %}
+                                        <span class="fw-bold {% if app.ai_score >= 70 %}text-success{% elif app.ai_score >= 45 %}text-warning{% else %}text-danger{% endif %}">
+                                            {{ app.ai_score|floatformat:0 }}
+                                        </span>
+                                        {% else %}-{% endif %}
+                                    </td>
+                                    <td><span class="badge badge-{{ app.status|lower }}">{{ app.get_status_display }}</span></td>
+                                    <td class="small text-secondary">{{ app.applied_at|date:"M d" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="5" class="text-center py-4 text-secondary">No applications yet</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upcoming Interviews -->
+            {% if interviews %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="bi bi-calendar-event"></i> Upcoming Interviews
+                </div>
+                <div class="card-body">
+                    {% for interview in interviews %}
+                    <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
+                        <div class="rounded-circle bg-primary-light p-3 me-3" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;">
+                            <i class="bi bi-person text-primary"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="fw-semibold mb-1">{{ interview.job.title }}</h6>
+                            <small class="text-secondary">
+                                <i class="bi bi-clock"></i> {{ interview.date|date:"M d, Y H:i" }}
+                            </small>
+                        </div>
+                        <span class="badge bg-primary">Scheduled</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Application Status Chart -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="bi bi-pie-chart"></i> Application Status
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="height: 250px;">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recommended Jobs -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-star"></i> Recommended for You
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        {% for job in recommended_jobs %}
+                        <li class="list-group-item">
+                            <a href="{% url 'jobs:detail' job.pk %}" class="text-decoration-none fw-medium">
+                                {{ job.title }}
+                            </a>
+                            <small class="d-block text-secondary">{{ job.company|default:"Company" }}</small>
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item text-center text-secondary py-3">No recommendations yet</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="card-footer bg-white">
+                    <a href="{% url 'jobs:list' %}" class="btn btn-outline-primary btn-sm w-100">
+                        <i class="bi bi-search"></i> Browse All Jobs
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const statusCtx = document.getElementById('statusChart')?.getContext('2d');
+    if (statusCtx) {
+        const colors = {
+            PENDING: '#94a3b8',
+            REVIEWING: '#3b82f6',
+            SHORTLISTED: '#22c55e',
+            INTERVIEW: '#8b5cf6',
+            REJECTED: '#ef4444',
+            ACCEPTED: '#16a34a',
+        };
+        new Chart(statusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: [{% for label in status_labels %}'{{ label }}',{% endfor %}],
+                datasets: [{
+                    data: [{% for data in status_data %}{{ data }},{% endfor %}],
+                    backgroundColor: [
+                        {% for label in status_labels %}
+                        colors['{{ label }}'] || '#94a3b8',
+                        {% endfor %}
+                    ],
+                    borderWidth: 0,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                cutout: '70%',
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

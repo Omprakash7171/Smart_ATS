@@ -1,0 +1,29 @@
+<footer class="footer mt-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-6 mb-3 mb-md-0">
+                <h5 class="text-white mb-2">Smart ATS</h5>
+                <p class="mb-0 small">AI-Powered Applicant Tracking System for modern hiring teams.</p>
+            </div>
+            <div class="col-md-3 mb-3 mb-md-0">
+                <h6 class="text-white mb-2">Quick Links</h6>
+                <ul class="list-unstyled small">
+                    <li class="mb-1"><a href="{% url 'jobs:list' %}" class="text-decoration-none">Browse Jobs</a></li>
+                    {% if user.is_authenticated %}
+                    <li class="mb-1"><a href="{% url 'dashboard:home' %}" class="text-decoration-none">Dashboard</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+            <div class="col-md-3">
+                <h6 class="text-white mb-2">Contact</h6>
+                <ul class="list-unstyled small">
+                    <li class="mb-1"><i class="bi bi-envelope"></i> support@smartats.com</li>
+                </ul>
+            </div>
+        </div>
+        <hr class="my-3" style="border-color: rgba(255,255,255,0.1);">
+        <div class="text-center small">
+            &copy; {% now "Y" %} Smart ATS. All rights reserved.
+        </div>
+    </div>
+</footer>

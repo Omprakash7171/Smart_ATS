@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+{% load role_tags %}
+{% block title %}{{ job.title }} - Smart ATS{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'jobs:list' %}">Jobs</a></li>
+            <li class="breadcrumb-item active">{{ job.title }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h2 class="fw-bold mb-1">{{ job.title }}</h2>
+                            <p class="text-secondary mb-0">
+                                <i class="bi bi-building"></i> {{ job.company|default:"Company" }} &middot;
+                                <i class="bi bi-geo-alt"></i> {{ job.location|default:"Remote" }} &middot;
+                                <i class="bi bi-currency-dollar"></i> {{ job.salary|default:"Negotiable" }}
+                            </p>
+                        </div>
+                        {% if user == job.recruiter %}
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'jobs:edit' job.pk %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil"></i></a>
+                            <a href="{% url 'jobs:delete' job.pk %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></a>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <h5 class="fw-semibold">Job Description</h5>
+                        <p class="text-secondary">{{ job.description|linebreaks }}</p>
+                    </div>
+
+                    <div class="mb-4">
+                        <h5 class="fw-semibold">Required Skills</h5>
+                        <div>
+                            {% for skill in job.required_skills_list %}
+                            <span class="skill-tag">{{ skill }}</span>
+                            {% empty %}
+                            <span class="text-secondary">No specific skills listed</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 text-secondary small">
+                        <span><i class="bi bi-clock"></i> Posted {{ job.created_at|timesince }} ago</span>
+                        <span><i class="bi bi-people"></i> {{ job.applicant_count }} applicant(s)</span>
+                        <span><i class="bi bi-graph-up"></i> Avg AI score: {{ job.average_score }}</span>
+                    </div>
+                </div>
+            </div>
+
+            {% if user.is_recruiter and user == job.recruiter %}
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-people"></i> Applicants</span>
+                    <span class="badge bg-primary">{{ applications|length }} total</span>
+                </div>
+                <div class="card-body p-0">
+                    {% if applications %}
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Candidate</th>
+                                    <th>AI Score</th>
+                                    <th>Recommendation</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for app in applications %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'applications:detail' app.pk %}" class="text-decoration-none fw-medium">
+                                            {{ app.candidate.username }}
+                                        </a>
+                                        <small class="d-block text-secondary">{{ app.candidate.email }}</small>
+                                    </td>
+                                    <td>
+                                        {% if app.ai_score %}
+                                        <span class="fw-bold {% if app.ai_score >= 70 %}text-success{% elif app.ai_score >= 45 %}text-warning{% else %}text-danger{% endif %}">
+                                            {{ app.ai_score }}
+                                        </span>
+                                        {% else %}
+                                        <span class="text-secondary">Analyzing...</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if app.ai_recommendation %}
+                                        <span class="badge {% if app.ai_recommendation == 'Strong Hire' %}bg-success{% elif app.ai_recommendation == 'Hire' %}bg-primary{% elif app.ai_recommendation == 'Consider' %}bg-warning{% else %}bg-danger{% endif %}">
+                                            {{ app.ai_recommendation }}
+                                        </span>
+                                        {% else %}-{% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-{{ app.status|lower }}">{{ app.get_status_display }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                                                Update
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                <li>
+                                                    <form method="post" action="{% url 'applications:update_status' app.pk %}">
+                                                        {% csrf_token %}
+                                                        {% for status_val, status_label in app.Status.choices %}
+                                                        <button type="submit" name="status" value="{{ status_val }}" class="dropdown-item small">{{ status_label }}</button>
+                                                        {% endfor %}
+                                                    </form>
+                                                </li>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li>
+                                                    <a href="{% url 'jobs:schedule_interview' app.pk %}" class="dropdown-item small">
+                                                        <i class="bi bi-calendar"></i> Schedule Interview
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-inbox" style="font-size: 2rem; color: var(--gray-300);"></i>
+                        <p class="text-secondary mt-2">No applications yet</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h6 class="fw-semibold mb-3">Job Overview</h6>
+                    <div class="mb-2">
+                        <small class="text-secondary d-block">Recruiter</small>
+                        <span>{{ job.recruiter.username }}</span>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-secondary d-block">Company</small>
+                        <span>{{ job.company|default:"-" }}</span>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-secondary d-block">Location</small>
+                        <span>{{ job.location|default:"Remote" }}</span>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-secondary d-block">Salary</small>
+                        <span>{{ job.salary|default:"Negotiable" }}</span>
+                    </div>
+                    <div>
+                        <small class="text-secondary d-block">Posted</small>
+                        <span>{{ job.created_at|date:"M d, Y" }}</span>
+                    </div>
+                </div>
+            </div>
+
+            {% if user.is_candidate %}
+            <div class="card">
+                <div class="card-body text-center">
+                    {% if has_applied %}
+                    <div class="alert alert-info mb-0 py-2 small">
+                        <i class="bi bi-check-circle"></i> You have applied for this job
+                    </div>
+                    {% else %}
+                    <a href="{% url 'applications:apply' job.pk %}" class="btn btn-primary w-100">
+                        <i class="bi bi-send"></i> Apply Now
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

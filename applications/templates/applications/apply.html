@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Apply - {{ job.title }} - Smart ATS{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="page-header">
+        <h1><i class="bi bi-send"></i> Apply for Position</h1>
+        <p>{{ job.title }} at {{ job.company|default:"Company" }}</p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-semibold mb-3">Job Summary</h5>
+                    <p class="text-secondary mb-2">{{ job.description|truncatewords:100 }}</p>
+                    <div class="d-flex gap-3 text-secondary small">
+                        <span><i class="bi bi-geo-alt"></i> {{ job.location|default:"Remote" }}</span>
+                        <span><i class="bi bi-currency-dollar"></i> {{ job.salary|default:"Negotiable" }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-body p-4">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label">Upload Resume *</label>
+                            <input type="file" name="resume" class="form-control" accept=".pdf,.docx,.doc" required>
+                            <div class="form-text">Accepted formats: PDF, DOCX (max 5MB)</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Cover Letter (Optional)</label>
+                            <textarea name="cover_letter" class="form-control" rows="5" placeholder="Tell the recruiter why you're a great fit..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send"></i> Submit Application
+                        </button>
+                        <a href="{% url 'jobs:detail' job.pk %}" class="btn btn-secondary">Cancel</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
